@@ -63,3 +63,5 @@ body.in{padding-bottom:88px}
 #tabs button.on{background:#ffb02e;color:#221500;box-shadow:none}
 body.muted #send{display:none}
 body.muted #chat::after{content:"Only people allowed by the admin can send messages.";display:block;padding:12px;color:#ffb02e}
+header{margin:10px;border:0;border-radius:24px;background:linear-gradient(135deg,#4b3fd1,#1f8fb8);color:#fff;font-size:20px}
+.tile{box-shadow:0 6px 0 #00000055}.tile:active{transform:translateY(4px);box-shadow:none}
