@@ -4,6 +4,8 @@ const config = {
   projectId: "nda-group",
   appId: "1:937062801608:web:c53b9e3abc0611b05fc5fd"
 };
+import { syncChat } from './chat.js';
+
 const app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const card = html => `<div class="card">${html}</div>`;
@@ -24,6 +26,8 @@ function reset() {
 
 function draw() {
   const logout = '<button class="alt" data-a="logout">Logout</button>';
+  const inside = user && loaded.member && loaded.request && (isAdmin || member?.status === 'approved');
+  syncChat(inside ? { F, db, user, isAdmin, members } : null);
   if (!user) { app.innerHTML = card('<b>Study together.</b><p class="mu">Private NDA study community. Join karne ke liye admin ki approval chahiye.</p><button data-a="login">Google se login karein</button>'); return; }
   if (!loaded.member || !loaded.request) { app.innerHTML = card('Load ho raha hai…'); return; }
   const approved = member?.status === 'approved';
@@ -31,12 +35,12 @@ function draw() {
     let text;
     if (member?.status === 'removed') text = 'Aapko community se hata diya gaya hai.';
     else if (request?.status === 'pending') text = '⏳ Request bhej di gayi hai. Admin ki approval ka intezaar karein.';
-    else if (request?.status === 'rejected') text = 'Aapki request manzoor nahi hui.';
+    else if (request?.status === 'rejected') text = 'Aapki request manzoor nahi hui.<br><button data-a="join">Dobara request bhejein</button>';
     else text = 'Aap abhi member nahi hain.<br><button data-a="join">Join request bhejein</button>';
-    app.innerHTML = card(text) + card(`<span class="mu">Aapka UID: ${esc(user.uid)}</span><br>${logout}`);
+    app.innerHTML = card(text) + card(logout);
     return;
   }
-  let html = card(`✅ Swagat hai! ${isAdmin ? '<b>(Admin)</b>' : ''}<p class="mu">Chat agle step mein aayega.</p>${logout}`);
+  let html = card(`✅ Swagat hai! ${isAdmin ? '<b>(Admin)</b>' : ''}<br>${logout}`);
   if (isAdmin) {
     html += `<h3>Pending requests (${pending.length})</h3>` + pending.map(p => person(p, `<button data-a="approve" data-id="${esc(p.id)}">Approve</button><button class="alt" data-a="reject" data-id="${esc(p.id)}">Reject</button>`)).join('');
   }
