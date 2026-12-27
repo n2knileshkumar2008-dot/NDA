@@ -25,7 +25,7 @@ const myName=()=>((S.name||'').trim()||user.displayName||'Friend').slice(0,30);
 async function push(){if(!user||!gid)return;
   const data={n:myName(),days:myDays(),at:Date.now()};
   if(D.syl.some((_,i)=>`s${i}_0` in S))data.s=D.syl.filter((_,i)=>S[`s${i}_0`]).length;
-  try{await F.setDoc(ref('groups',gid,'members',user.uid),data,{merge:true})}catch(e){console.warn(e)}}
+  try{await F.setDoc(ref('groups',gid,'members',user.uid),data,{merge:true});return true}catch(e){console.warn(e);return false}}
 window.cloudSync=()=>{clearTimeout(timer);timer=setTimeout(push,2000)};
 
 function stop(){unsub.forEach(u=>u());unsub=[];members=[];banned=[];info=null}
@@ -35,7 +35,7 @@ async function open(g){stop();
   if(!snap.exists()){msg='Ye group link galat hai.';gid=null;return redraw()}
   if(await isBanned(g)){msg='Admin ne aapko is group se hata diya hai.';gid=null;return redraw()}
   gid=g;info=snap.data();msg='';
-  await push();
+  if(!(await push())){msg='To join the group, first get approved: open Community and send a join request.';gid=null;return redraw()}
   await F.setDoc(ref('users',user.uid),{gid:g});
   unsub.push(F.onSnapshot(F.collection(db,'groups',g,'members'),q=>{members=q.docs.map(d=>({...d.data(),id:d.id}));redraw()},
     ()=>{stop();gid=null;msg='Admin ne aapko is group se hata diya hai.';redraw()}));
