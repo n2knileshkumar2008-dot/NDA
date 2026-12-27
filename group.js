@@ -103,6 +103,6 @@ async function start(){if(!ready)return;
     F={...A,...B,...C};const app=F.initializeApp(FIREBASE_CONFIG);auth=F.getAuth(app);db=F.getFirestore(app);
     F.onAuthStateChanged(auth,u=>{msg='';onUser(u)})
   }catch(e){msg='Group ke liye internet chahiye. Online hokar reload karein.';redraw()}}
-if(inv)tab='group';
+if(inv||location.hash==='#group')tab='group';
 start();draw();
 })();

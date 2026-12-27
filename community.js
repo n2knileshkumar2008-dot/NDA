@@ -65,7 +65,9 @@ function draw() {
     return;
   }
   let html = `<h3>Hello, ${esc(user.displayName || 'friend')} 👋 ${isAdmin ? '(Admin)' : ''}</h3>` + `<div class="tiles">${[['chat','💬','Chat'],['doubts','❓','Doubts'],['notices','📢','Notices'],['progress','📊','Progress']].map(([t,i,n])=>`<button class="tile ${t}" data-a="go" data-id="${t}"><i>${i}</i>${n}</button>`).join('')}</div>`;
+  html += '<p><a href="index.html#group">📈 Group progress board</a></p>';
   if (isAdmin) {
+    html += '<button data-a="import">Add my group members</button>';
     html += `<button data-a="lock">${adminOnly ? 'Let members send messages' : 'Make chat admin-only'}</button>`;
     html += `<h3>Pending requests (${pending.length})</h3>` + pending.map(p => person(p, `<button data-a="approve" data-id="${esc(p.id)}">Approve</button><button class="alt" data-a="reject" data-id="${esc(p.id)}">Reject</button>`)).join('');
   }
@@ -118,6 +120,14 @@ app.addEventListener('click', async e => {
   b.disabled = true;
   try {
     if (a === 'go') show(id);
+    if (a === 'import') {
+      const gid = (await F.getDoc(F.doc(db, 'users', user.uid))).data()?.gid;
+      const found = gid ? (await F.getDocs(F.collection(db, 'groups', gid, 'members'))).docs : [];
+      const fresh = found.filter(d => !members.some(m => m.id === d.id));
+      if (!fresh.length) alert('No new group members to add.');
+      else if (confirm('Add ' + fresh.map(d => d.data().n).join(', ') + ' to the community?'))
+        for (const d of fresh) await F.setDoc(ref('members', d.id), { displayName: String(d.data().n || 'Member').slice(0, 30), avatarUrl: '', role: 'member', status: 'approved', joinedAt: F.serverTimestamp() });
+    }
     if (a === 'lock') await F.setDoc(ref('settings', 'chat'), { adminOnly: !adminOnly });
     if (a === 'mute') await F.updateDoc(ref('members', id), { canChat: members.find(m => m.id === id)?.canChat === false });
     if (a === 'reload') location.reload();
