@@ -5,8 +5,17 @@ const config = {
   appId: "1:937062801608:web:c53b9e3abc0611b05fc5fd"
 };
 import { syncChat } from './chat.js';
+import { syncProgress } from './progress.js';
 
 const app = document.getElementById('app');
+const tabs = document.getElementById('tabs');
+function show(tab) {
+  document.body.dataset.tab = tab;
+  tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+  const list = document.getElementById('list');
+  if (tab === 'chat' && list) list.scrollTop = list.scrollHeight;
+}
+tabs.addEventListener('click', e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) show(t); });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const card = html => `<div class="card">${html}</div>`;
 const person = (p, extra = '') => card(`<div class="row">${/^https:\/\//.test(p.avatarUrl) ? `<img src="${esc(p.avatarUrl)}" alt="" referrerpolicy="no-referrer">` : ''}<b>${esc(p.displayName)}</b></div>${extra}`);
@@ -27,8 +36,15 @@ function reset() {
 function draw() {
   const logout = '<button class="alt" data-a="logout">Logout</button>';
   const inside = user && loaded.member && loaded.request && (isAdmin || member?.status === 'approved');
+  tabs.hidden = !inside;
+  document.body.classList.toggle('in', !!inside);
+  if (inside) {
+    tabs.querySelector('[data-t="members"]').textContent = `👥 Members${isAdmin && pending.length ? ` (${pending.length} nayi)` : ''}`;
+    if (!document.body.dataset.tab) show('chat');
+  }
+  syncProgress(inside ? { F, db, user, members } : null);
   syncChat(inside ? { F, db, user, isAdmin, members } : null);
-  if (!user) { app.innerHTML = card('<b>Study together.</b><p class="mu">Private NDA study community. Join karne ke liye admin ki approval chahiye.</p><button data-a="login">Google se login karein</button>'); return; }
+  if (!user) { app.innerHTML = card('<b>Study together.</b><p class="mu">Private NDA study community. Join karne ke liye admin ki approval chahiye.</p><button data-a="login">Google se login karein</button><p class="mu">WhatsApp ke andar login na ho to link Chrome mein kholein.</p>'); return; }
   if (!loaded.member || !loaded.request) { app.innerHTML = card('Load ho raha hai…'); return; }
   const approved = member?.status === 'approved';
   if (!isAdmin && !approved) {

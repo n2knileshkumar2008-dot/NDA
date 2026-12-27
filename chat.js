@@ -75,6 +75,14 @@ function mode() {
 
 const oops = e => alert('Nahi ho paya: ' + (e.code || e.message));
 
+// Laptop par Enter se bhejein, Shift+Enter se nayi line
+box.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.id === 'text' && matchMedia('(pointer: fine)').matches) {
+    e.preventDefault();
+    $('send').requestSubmit();
+  }
+});
+
 box.addEventListener('submit', async e => {
   e.preventDefault();
   const input = $('text'), text = input.value.trim();
