@@ -2,173 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NDA Community</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#0e1433;--card:#1a2250;--line:#313b74;--ink:#f3f4ff;--dim:#aab1dd;--sun:#ffb02e;--teal:#2fd3b5;--coral:#ff7a6b;--violet:#a58bff;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif}
-main{max-width:680px;margin:auto;padding:16px 16px 96px}
-header{display:flex;justify-content:space-between;align-items:center;max-width:680px;margin:auto;padding:16px}
-h1{margin:0;font-size:1.4rem;font-weight:800}h3{margin:0 0 4px}
-a{color:var(--teal)}
-button,input,textarea,select{font:inherit;border-radius:14px;border:1px solid var(--line);padding:11px 14px}
-input,textarea,select{width:100%;background:var(--bg);color:var(--ink);margin-bottom:8px}
-button{cursor:pointer;background:var(--sun);color:#1b1300;border:0;font-weight:800;box-shadow:0 4px 0 #b87400}
-button:active{transform:translateY(3px);box-shadow:none}
-button.alt{background:var(--card);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-button:focus-visible,input:focus-visible{outline:3px solid var(--teal)}
-.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere;white-space:pre-wrap}
-.card button{margin:8px 8px 0 0;padding:6px 12px;font-size:.85rem}
-.pin{border-left:5px solid var(--sun)}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{min-height:128px;text-align:left;border-radius:22px;font-size:1.15rem;box-shadow:none}
-.tile b{display:block;font-size:2.4rem}
-small{color:var(--dim)}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;justify-content:center;background:var(--card);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}
-nav button{flex:1;max-width:120px;padding:8px 2px;font-size:.75rem;background:none;color:var(--dim);box-shadow:none}
-nav button.on{background:var(--violet);color:#160b3d}
-.mine{margin-left:14%;background:#2b3580}
-</style>
+<link rel="stylesheet" href="community.css">
 </head>
 <body>
-<header><h1>NDA Community</h1><a href="index.html">Planner</a></header>
-<main id="app">Loading…</main>
-<nav id="nav" hidden></nav>
-<script type="module">
-// Reads your existing Firebase config from your planner files
-let config = { apiKey: "PASTE" };
-for (const file of ["firebase-init.js", "firebase-config.js", "group.js", "index.html"]) {
-  const src = await fetch(file).then(r => r.ok ? r.text() : "").catch(() => "");
-  const pick = k => src.match(new RegExp("\\b" + k + "[\"']?\\s*:\\s*[\"']([^\"']+)[\"']"))?.[1];
-  const found = { apiKey: pick("apiKey"), authDomain: pick("authDomain"), projectId: pick("projectId"), appId: pick("appId") };
-  if (Object.values(found).every(Boolean)) { config = found; break; }
-}
-const ADMIN_UID = "Z7iqoLjXMnPJlgXmKqwd8YnMtoG3";
-
-const $ = id => document.getElementById(id);
-function el(tag, props = {}, ...kids) {
-  const n = Object.assign(document.createElement(tag), props);
-  n.append(...kids.filter(Boolean));
-  return n;
-}
-const btn = (text, fn, cls = "") => el("button", { textContent: text, className: cls, onclick: () => Promise.resolve(fn()).catch(e => alert("Could not do that: " + e.message)) });
-const card = (cls, ...kids) => el("div", { className: "card " + cls }, ...kids);
-
-if (config.apiKey === "PASTE") { $("app").textContent = "Setup needed: Firebase config was not found in your planner files."; throw new Error("No config"); }
-
-const V = "https://www.gstatic.com/firebasejs/10.12.2/firebase-";
-const { initializeApp } = await import(V + "app.js");
-const A = await import(V + "auth.js");
-const F = await import(V + "firestore.js");
-const app = initializeApp(config), auth = A.getAuth(app), db = F.getFirestore(app);
-const ref = (...p) => F.doc(db, "community", "main", ...p);
-const col = (...p) => F.collection(db, "community", "main", ...p);
-
-let user, me, tab = "Home", locked = false, subs = [], base = [];
-const admin = () => user.uid === ADMIN_UID;
-const stop = list => { list.forEach(u => u()); list.length = 0; };
-const listen = (q, fn, list = subs) => list.push(F.onSnapshot(q, fn, e => { $("app").textContent = "Access or network problem: " + e.message; }));
-const latest = (path, n = 50) => F.query(col(...path), F.orderBy("createdAt", "desc"), F.limit(n));
-const add = (path, data) => F.addDoc(col(...path), { ...data, uid: user.uid, name: me.name, createdAt: F.serverTimestamp() });
-
-function gate(text, ...kids) { stop(subs); $("nav").hidden = true; $("app").replaceChildren(card("", text), ...kids); }
-
-A.onAuthStateChanged(auth, u => {
-  stop(subs); stop(base); user = u; me = null;
-  if (!u) return gate("A private study room for NDA aspirants.", btn("Sign in with Google", () => A.signInWithPopup(auth, new A.GoogleAuthProvider())));
-  if (admin()) { me = { name: u.displayName || "Admin", canChat: true }; return start(); }
-  listen(ref("members", u.uid), s => {
-    const d = s.data();
-    if (d?.status === "approved") { const first = !me; me = d; first ? start() : show(tab); return; }
-    me = null; base.splice(1).forEach(off => off());
-    gate(d ? "Your access was removed by the admin." : "Ask the admin to approve you. Your ID: " + u.uid,
-      !d && btn("Send join request", async () => {
-        await F.setDoc(ref("joinRequests", u.uid), { name: (u.displayName || "Member").slice(0, 60), status: "pending", createdAt: F.serverTimestamp() });
-        alert("Request sent.");
-      }),
-      btn("Sign out", () => A.signOut(auth), "alt"));
-  }, base);
-});
-
-function start() {
-  listen(ref(), s => { locked = !!s.data()?.adminOnly; if (tab === "Chat") show(tab); }, base);
-  show("Home");
-}
-
-function form(fields, label, save) {
-  const inputs = fields.map(([ph, type = "input", max = 200]) => el(type, { placeholder: ph, ariaLabel: ph, maxLength: max }));
-  return el("div", {}, ...inputs, btn(label, async () => {
-    const vals = inputs.map(i => i.value.trim());
-    if (vals.some(v => !v)) return alert("Please fill every box.");
-    await save(...vals); inputs.forEach(i => i.value = "");
-  }));
-}
-
-function show(name) {
-  const draft = name === "Chat" && tab === "Chat" ? $("app").querySelector("textarea")?.value : "";
-  stop(subs); tab = name;
-  const tabs = ["Home", "Chat", "Doubts", "Notices", "Links", ...(admin() ? ["Admin"] : [])];
-  $("nav").hidden = false;
-  $("nav").replaceChildren(...tabs.map(t => btn(t, () => show(t), t === tab ? "on" : "")));
-  const list = el("div"), page = $("app");
-  const feed = (q, draw, empty) => listen(q, s => list.replaceChildren(...(s.empty ? [card("", empty)] : s.docs.map(draw))));
-  const del = (...p) => btn("Delete", () => confirm("Delete this?") && F.deleteDoc(ref(...p)), "alt");
-  const notice = d => { const x = d.data(); return card("pin", el("h3", { textContent: x.title }), x.body, admin() && el("div", {}, del("announcements", d.id))); };
-
-  if (name === "Home") {
-    const tiles = [["💬", "Chat", "--teal"], ["❓", "Doubts", "--sun"], ["📢", "Notices", "--coral"], ["📚", "Links", "--violet"]].map(([icon, t, c]) => {
-      const b = btn(t, () => show(t), "tile"); b.style.background = `var(${c})`; b.prepend(el("b", { textContent: icon })); return b;
-    });
-    page.replaceChildren(el("h3", { textContent: "Study together, " + me.name.split(" ")[0] }), el("div", { className: "tiles" }, ...tiles), el("h3", { textContent: "Latest notices" }), list, btn("Sign out", () => A.signOut(auth), "alt"));
-    feed(latest(["announcements"], 3), notice, "No notices yet.");
-  }
-  if (name === "Chat") {
-    const can = admin() || (!locked && me.canChat !== false);
-    const box = can ? form([["Write a message", "textarea", 1000]], "Send", text => add(["messages"], { text })) : card("", "Only members allowed by the admin can send messages. You can still read.");
-    if (can && draft) box.querySelector("textarea").value = draft;
-    page.replaceChildren(box, el("small", { textContent: "Newest first" }), list);
-    let n = 40;
-    const load = () => feed(latest(["messages"], n), d => { const x = d.data(); return card(x.uid === user.uid ? "mine" : "", el("small", { textContent: x.name }), "\n" + x.text, (admin() || x.uid === user.uid) && el("div", {}, del("messages", d.id))); }, "Say hello to the group.");
-    load();
-    page.append(btn("Load older", () => { stop(subs); n += 40; load(); }, "alt"));
-  }
-  if (name === "Doubts") {
-    page.replaceChildren(form([["Subject (Maths, English, GS…)", "input", 40], ["Explain your doubt", "textarea", 1000]], "Ask doubt", (subject, text) => add(["doubts"], { subject, text, solved: false })), list);
-    feed(latest(["doubts"]), d => {
-      const x = d.data(), replies = el("div");
-      return card("", el("h3", { textContent: (x.solved ? "✅ Solved: " : "") + x.subject }), el("small", { textContent: x.name }), "\n" + x.text, el("div", {},
-        btn("Replies", () => {
-          replies.replaceChildren(el("div"), form([["Your answer", "textarea", 1000]], "Reply", text => add(["doubts", d.id, "replies"], { text })));
-          listen(latest(["doubts", d.id, "replies"]), s => replies.firstChild.replaceChildren(...s.docs.reverse().map(r => card("", r.data().name + ": " + r.data().text))));
-        }, "alt"),
-        !x.solved && (admin() || x.uid === user.uid) && btn("Mark solved", () => F.updateDoc(ref("doubts", d.id), { solved: true }), "alt"),
-        admin() && del("doubts", d.id)), replies);
-    }, "No doubts yet. Ask the first one.");
-  }
-  if (name === "Notices") {
-    page.replaceChildren(...(admin() ? [form([["Notice title"], ["Notice details", "textarea", 2000]], "Publish notice", (title, body) => add(["announcements"], { title, body }))] : []), list);
-    feed(latest(["announcements"]), notice, "No notices yet.");
-  }
-  if (name === "Links") {
-    page.replaceChildren(...(admin() ? [form([["Title"], ["https://…", "input", 500]], "Add link", (title, url) => url.startsWith("https://") ? add(["resources"], { title, url }) : Promise.reject(new Error("Link must start with https://")))] : []), list);
-    feed(latest(["resources"]), d => { const x = d.data(); return card("", el("a", { textContent: x.title, href: x.url.startsWith("https://") ? x.url : "#", target: "_blank", rel: "noopener noreferrer" }), admin() && el("div", {}, del("resources", d.id))); }, "No study links yet.");
-  }
-  if (name === "Admin") {
-    const members = el("div");
-    page.replaceChildren(btn(locked ? "Let members chat" : "Make chat admin-only", async () => { await F.setDoc(ref(), { adminOnly: !locked }, { merge: true }); show("Admin"); }), el("h3", { textContent: "Join requests" }), list, el("h3", { textContent: "Members" }), members);
-    feed(col("joinRequests"), d => card("", d.data().name, el("div", {},
-      btn("Approve", async () => { await F.setDoc(ref("members", d.id), { name: d.data().name, status: "approved", canChat: true }); await F.deleteDoc(d.ref); }),
-      btn("Reject", () => F.deleteDoc(d.ref), "alt"))), "No pending requests.");
-    listen(col("members"), s => members.replaceChildren(...s.docs.map(d => {
-      const x = d.data(), set = data => F.updateDoc(d.ref, data);
-      return card("", `${x.name} (${x.status}, chat ${x.canChat ? "on" : "off"})`, el("div", {},
-        btn(x.canChat ? "Stop messages" : "Allow messages", () => set({ canChat: !x.canChat }), "alt"),
-        btn(x.status === "approved" ? "Remove" : "Restore", () => set({ status: x.status === "approved" ? "removed" : "approved" }), "alt")));
-    })));
-  }
-}
-</script>
+<header><b>NDA Community</b><a href="index.html">← Planner</a></header>
+<main id="app"><div class="card">Loading…</div></main>
+<section id="doubts" hidden></section>
+<section id="notices" hidden></section>
+<section id="progress" hidden></section>
+<section id="chat" hidden></section>
+<script type="module" src="community.js"></script>
+<nav id="tabs" hidden><button data-t="chat"><span>💬</span>Chat<i></i></button><button data-t="doubts"><span>❓</span>Doubts<i></i></button><button data-t="notices"><span>📢</span>Notices<i></i></button><button data-t="progress"><span>📊</span>Progress<i></i></button><button data-t="members"><span>🏠</span>Home<i></i></button></nav>
 </body>
 </html>
