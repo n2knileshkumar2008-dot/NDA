@@ -17,7 +17,7 @@ export function syncChat(next) {
   if (first) stop();
   ctx = next;
   if (first) {
-    box.innerHTML = '<h3>Group Chat</h3><div id="reports"></div><button class="alt" data-c="older" id="older">Purane messages</button><div id="list"></div><div id="mode" class="mu"></div><form id="send"><textarea id="text" maxlength="1000" rows="2" placeholder="Message likhein" aria-label="Message"></textarea><button>Bhejein</button></form>';
+    box.innerHTML = '<h3>Group Chat</h3><div id="reports"></div><button class="alt" data-c="older" id="older">Older messages</button><div id="list"></div><div id="mode" class="mu"></div><form id="send"><textarea id="text" maxlength="1000" rows="2" placeholder="Message likhein" aria-label="Message"></textarea><button>Bhejein</button></form>';
     box.hidden = false;
     listen();
     if (ctx.isAdmin) unsubReports = ctx.F.onSnapshot(col('reports'), q => { reports = q.docs.map(d => ({ ...d.data(), id: d.id })); drawReports(); });
@@ -38,7 +38,7 @@ function listen() {
   const F = ctx.F;
   unsub = F.onSnapshot(F.query(col('messages'), F.orderBy('createdAt', 'desc'), F.limit(size)),
     q => { msgs = q.docs.map(d => ({ ...d.data({ serverTimestamps: 'estimate' }), id: d.id })).reverse(); draw(); },
-    e => { $('list').textContent = 'Chat load nahi hua: ' + e.code; });
+    e => { $('list').textContent = 'Chat could not load: ' + e.code; });
 }
 
 function draw() {
@@ -53,7 +53,7 @@ function draw() {
     const counts = EMOJI.map(x => [x, Object.values(m.reactions || {}).filter(v => v === x).length]).filter(x => x[1]).map(x => `${x[0]} ${x[1]}`).join('  ');
     const actions = selected !== m.id ? '' : `<div>${EMOJI.map(x => `<button class="alt" data-c="react" data-id="${esc(m.id)}" data-v="${x}">${x}</button>`).join('')}<button data-c="reply" data-id="${esc(m.id)}">Reply</button>${mine ? `<button data-c="edit" data-id="${esc(m.id)}">Edit</button>` : `<button class="alt" data-c="report" data-id="${esc(m.id)}">Report</button>`}${mine || ctx.isAdmin ? `<button class="alt" data-c="delete" data-id="${esc(m.id)}">Delete</button>` : ''}</div>`;
     return `<div class="msg ${mine ? 'mine' : ''}" data-m="${esc(m.id)}"><b>${esc(nameOf(m.senderId))}</b> <span class="mu">${time(m.createdAt)}${m.editedAt ? ' • edited' : ''}</span>${quote}<div class="body">${esc(m.text)}</div>${counts ? `<div>${counts}</div>` : ''}${actions}</div>`;
-  }).join('') || '<p class="mu">Abhi koi message nahi. Pehla message bhejein.</p>';
+  }).join('') || '<p class="mu">No messages yet. Send the first one.</p>';
   $('older').hidden = msgs.length < size;
   if (newest !== lastId && (atBottom || !lastId)) list.scrollTop = list.scrollHeight;
   lastId = newest;
@@ -64,7 +64,7 @@ function drawReports() {
   if (!el || !ctx.isAdmin) return;
   el.innerHTML = reports.map(r => {
     const m = msgs.find(x => x.id === r.targetId);
-    return `<div class="card">🚩 <b>${esc(nameOf(r.reporterId))}</b> ki report: ${esc(r.reason)}<div class="quote">${m ? `${esc(nameOf(m.senderId))}: ${esc(m.text)}` : 'Message loaded list mein nahi hai'}</div><button data-c="remove-reported" data-id="${esc(r.id)}">Message delete</button><button class="alt" data-c="dismiss" data-id="${esc(r.id)}">Report hatayein</button></div>`;
+    return `<div class="card">🚩 <b>${esc(nameOf(r.reporterId))}</b> report: ${esc(r.reason)}<div class="quote">${m ? `${esc(nameOf(m.senderId))}: ${esc(m.text)}` : 'Message is not in the loaded list'}</div><button data-c="remove-reported" data-id="${esc(r.id)}">Message delete</button><button class="alt" data-c="dismiss" data-id="${esc(r.id)}">Report hatayein</button></div>`;
   }).join('');
 }
 
@@ -119,16 +119,16 @@ box.addEventListener('click', async e => {
       await F.updateDoc(ref('messages', id), { [`reactions.${user.uid}`]: m.reactions?.[user.uid] === v ? F.deleteField() : v });
       draw();
     }
-    if (c === 'delete' && confirm('Message delete karein?')) await F.deleteDoc(ref('messages', id));
+    if (c === 'delete' && confirm('Delete this message?')) await F.deleteDoc(ref('messages', id));
     if (c === 'report') {
-      const reason = prompt('Report ki wajah likhein')?.trim().slice(0, 200);
+      const reason = prompt('Why are you reporting this?')?.trim().slice(0, 200);
       if (reason) {
         await F.setDoc(ref('reports', `${id}_${user.uid}`), { reporterId: user.uid, targetType: 'message', targetId: id, reason, status: 'open', createdAt: F.serverTimestamp() });
-        alert('Report admin ko bhej di gayi.');
+        alert('Report sent to the admin.');
       }
     }
     if (c === 'dismiss') await F.deleteDoc(ref('reports', id));
-    if (c === 'remove-reported' && confirm('Message delete karein?')) {
+    if (c === 'remove-reported' && confirm('Delete this message?')) {
       const r = reports.find(x => x.id === id);
       if (r) await F.deleteDoc(ref('messages', r.targetId));
       await F.deleteDoc(ref('reports', id));

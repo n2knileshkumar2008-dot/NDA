@@ -64,7 +64,7 @@ function draw() {
     app.innerHTML = card(text) + card(logout);
     return;
   }
-  let html = `<h3>Hello, ${esc(user.displayName || 'friend')} 👋 ${isAdmin ? '(Admin)' : ''}</h3>` + `<div class="tiles">${[['chat','💬','Chat'],['doubts','❓','Doubts'],['notices','📢','Notices'],['progress','📊','Progress']].map(([t,i,n])=>`<button class="tile ${t}" data-a="go" data-id="${t}"><i>${i}</i>${n}</button>`).join('')}</div>`;
+  let html = todayCard + `<h3>Hello, ${esc(user.displayName || 'friend')} 👋 ${isAdmin ? '(Admin)' : ''}</h3>` + `<div class="tiles">${[['chat','💬','Chat'],['doubts','❓','Doubts'],['notices','📢','Notices'],['progress','📊','Progress']].map(([t,i,n])=>`<button class="tile ${t}" data-a="go" data-id="${t}"><i>${i}</i>${n}</button>`).join('')}</div>`;
   html += '<p><a href="index.html#group">📈 Group progress board</a></p>';
   if (isAdmin) {
     html += '<button data-a="import">Add my group members</button>';
@@ -157,3 +157,19 @@ try {
   auth = F.getAuth(fb); db = F.getFirestore(fb);
   F.onAuthStateChanged(auth, onUser);
 } catch (e) { app.innerHTML = card('You are offline. Connect to the internet and reload.'); }
+
+// Today's target from the planner, plus study streak
+let todayCard = '';
+(async () => {
+  try {
+    const { mine, iso } = await import('./sync.js');
+    const D = JSON.parse((await (await fetch('index.html')).text()).match(/const D=(\{.*?\}),KEY=/s)[1]);
+    const now = iso(new Date()), i = Math.max(0, D.plan.findIndex(p => p[0] === now)), p = D.plan[i];
+    const days = mine().days, d = new Date();
+    if (!days[iso(d)]) d.setDate(d.getDate() - 1);
+    let streak = 0;
+    while (days[iso(d)]) { streak++; d.setDate(d.getDate() - 1); }
+    todayCard = card(`<b>🔥 ${streak}-day streak</b><p><b>${p[0] === now ? "Today's target" : 'Day ' + (i + 1) + ' (' + p[0] + ')'}</b></p>📐 ${esc(p[2])}<br>📖 ${esc(p[3])}<br>🌍 ${esc(p[4])}`);
+    if (user) draw();
+  } catch (e) { console.warn('Today card:', e); }
+})();
