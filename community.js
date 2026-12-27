@@ -57,14 +57,14 @@ function draw() {
   const approved = member?.status === 'approved';
   if (!isAdmin && !approved) {
     let text;
-    if (member?.status === 'removed') text = 'You were removed from the community.';
+    if (member?.status === 'removed') text = 'You were removed from the community.<br>' + (request?.status === 'pending' ? '⏳ Request sent. Please wait for the admin.' : '<button data-a="join">Send request again</button>');
     else if (request?.status === 'pending') text = '⏳ Request sent. Please wait for the admin to approve it.';
     else if (request?.status === 'rejected') text = 'Your request was not approved.<br><button data-a="join">Send request again</button>';
     else text = 'You are not a member yet.<br><button data-a="join">Send join request</button>';
     app.innerHTML = card(text) + card(logout);
     return;
   }
-  let html = card(`✅ Welcome! ${isAdmin ? '<b>(Admin)</b>' : ''}<br>${logout}`) + `<div class="tiles">${[['chat','💬','Chat'],['doubts','❓','Doubts'],['notices','📢','Notices'],['progress','📊','Progress']].map(([t,i,n])=>`<button class="tile ${t}" data-a="go" data-id="${t}"><i>${i}</i>${n}</button>`).join('')}</div>`;
+  let html = `<h3>Hello, ${esc(user.displayName || 'friend')} 👋 ${isAdmin ? '(Admin)' : ''}</h3>` + `<div class="tiles">${[['chat','💬','Chat'],['doubts','❓','Doubts'],['notices','📢','Notices'],['progress','📊','Progress']].map(([t,i,n])=>`<button class="tile ${t}" data-a="go" data-id="${t}"><i>${i}</i>${n}</button>`).join('')}</div>`;
   if (isAdmin) {
     html += `<button data-a="lock">${adminOnly ? 'Let members send messages' : 'Make chat admin-only'}</button>`;
     html += `<h3>Pending requests (${pending.length})</h3>` + pending.map(p => person(p, `<button data-a="approve" data-id="${esc(p.id)}">Approve</button><button class="alt" data-a="reject" data-id="${esc(p.id)}">Reject</button>`)).join('');
@@ -75,7 +75,7 @@ function draw() {
     const gone = members.filter(m => m.status === 'removed');
     if (gone.length) html += '<h3>Removed members</h3>' + gone.map(m => person(m, `<button data-a="restore" data-id="${esc(m.id)}">Restore</button>`)).join('');
   }
-  app.innerHTML = html;
+  app.innerHTML = html + logout;
 }
 
 // Member list sirf approved member ya admin ke liye sunte hain

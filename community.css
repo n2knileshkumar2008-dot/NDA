@@ -37,15 +37,29 @@ summary{cursor:pointer;font-weight:600}
 #tabs i{position:absolute;top:2px;right:8px;font-style:normal;font-size:11px;background:#d64545;color:#fff;border-radius:9px;padding:0 6px}
 #tabs i:empty{display:none}
 
-/* colourful theme */
-body{background:#120f2e}header,.card,#tabs,.msg,input:not([type=checkbox]),select,textarea{background:#1f1a47;border-color:#3b3380}
-.card,.msg{border-radius:18px}.msg.mine{background:#352a7a}
-button{background:#ffb02e;color:#231600;font-weight:700;border-radius:14px}
-button.alt{background:#3b3380;color:#fff}.item{color:#fff;background:#1f1a47}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
-.tile{min-height:120px;margin:0;font-size:18px;border-radius:22px}
-.tile i{display:block;font-size:40px;font-style:normal}
-.tile.chat{background:#2fd3b5}.tile.notices{background:#ff8a7a}.tile.progress{background:#b69cff}
-#tabs button{background:none;color:#b9b3ea;border-radius:0}#tabs button.on{color:#ffb02e;box-shadow:inset 0 3px #ffb02e}
+/* NDA Community theme */
+body{background:#0f1430;color:#f4f5ff;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0f1430;border-bottom:1px solid #2b336b;font-weight:800;padding:16px}
+header a{color:#0f1430;background:#ffb02e;border-radius:20px;padding:4px 14px;font-size:14px;text-decoration:none}
+.card,.msg,input:not([type=checkbox]),select,textarea{background:#1a2147;border-color:#2b336b;color:#f4f5ff}
+.card{border-radius:18px;padding:16px;margin-bottom:12px}
+button{min-height:44px;background:#ffb02e;color:#221500;font-weight:700;border-radius:14px}
+button.alt{background:#2b336b;color:#fff}
+.item{background:#1a2147;color:#fff;border-left:5px solid #2fd3b5}
+.row img{width:44px;height:44px;border:2px solid #ffb02e}
+h3{margin:18px 4px 10px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{margin:0;min-height:124px;padding:16px;text-align:left;border-radius:24px;font-size:18px;color:#08122b}
+.tile i{display:block;font-size:42px;font-style:normal;margin-bottom:8px}
+.tile.chat{background:#2fd3b5}.tile.doubts{background:#ffb02e}.tile.notices{background:#ff8a7a}.tile.progress{background:#b69cff}
+#pin{display:none;max-width:640px;margin:auto;padding:12px 12px 0}
+body.in[data-tab=members] #pin{display:block}
+#pin .card{margin:0;background:#2a2350;border-left:5px solid #ffb02e}
+.msg{width:fit-content;max-width:85%;border-radius:18px 18px 18px 4px}
+.msg.mine{margin-left:auto;background:#3a46a8;border-radius:18px 18px 4px 18px}
+body.in{padding-bottom:88px}
+#tabs{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));max-width:624px;margin:auto;background:#1a2147;border:1px solid #2b336b;border-radius:22px;padding:6px}
+#tabs button{background:none;color:#aab1dd;border-radius:16px}
+#tabs button.on{background:#ffb02e;color:#221500;box-shadow:none}
 body.muted #send{display:none}
 body.muted #chat::after{content:"Only people allowed by the admin can send messages.";display:block;padding:12px;color:#ffb02e}

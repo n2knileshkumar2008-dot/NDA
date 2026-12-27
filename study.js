@@ -33,7 +33,7 @@ export function syncStudy(next) {
 function stop() {
   unsubs.forEach(u => u()); unsubs = [];
   if (replyUnsub) replyUnsub(); replyUnsub = null;
-  ctx = null; doubts = []; notices = []; links = []; replies = []; openId = subject = status = '';
+  ctx = null; $('pin').innerHTML = ''; doubts = []; notices = []; links = []; replies = []; openId = subject = status = '';
   for (const b of Object.values(boxes)) { b.hidden = true; b.innerHTML = ''; }
 }
 
@@ -107,6 +107,8 @@ function drawNotices() {
   const newest = Math.max(0, ...notices.map(n => millis(n.createdAt)));
   if (document.body.dataset.tab === 'notices' && newest > seen()) { try { localStorage.setItem(SEEN, newest); } catch (e) {} }
   ctx.badge('notices', notices.filter(n => millis(n.createdAt) > seen()).length || '');
+  const top = notices.find(n => n.pinned) || notices[0];
+  $('pin').innerHTML = top ? `<div class="card">📌 <b>${esc(top.title)}</b><div class="body">${esc(top.body)}</div></div>` : '';
   const del = (kind, id) => ctx.isAdmin ? `<button class="alt" data-q="${kind}" data-id="${esc(id)}">Remove</button>` : '';
   $('notice-list').innerHTML = [...notices].sort((a, b) => !!b.pinned - !!a.pinned).map(n => `<div class="card">${n.pinned ? '📌 ' : ''}<b>${esc(n.title)}</b> <span class="mu">${time(n.createdAt)}</span><div class="body">${esc(n.body)}</div>${link(n.link)}<div>${del('delnotice', n.id)}</div></div>`).join('') || '<p class="mu">No notices yet.</p>';
   $('link-list').innerHTML = CATS.map(c => {
