@@ -6,6 +6,7 @@ const config = {
 };
 import { syncChat } from './chat.js';
 import { syncProgress } from './progress.js';
+import { syncStudy, tabOpened } from './study.js';
 
 const app = document.getElementById('app');
 const tabs = document.getElementById('tabs');
@@ -13,7 +14,12 @@ function show(tab) {
   document.body.dataset.tab = tab;
   tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
   const list = document.getElementById('list');
+  tabOpened(tab);
   if (tab === 'chat' && list) list.scrollTop = list.scrollHeight;
+}
+function badge(tab, n) {
+  const b = tabs.querySelector(`[data-t="${tab}"] i`);
+  if (b) b.textContent = n;
 }
 tabs.addEventListener('click', e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) show(t); });
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -39,9 +45,10 @@ function draw() {
   tabs.hidden = !inside;
   document.body.classList.toggle('in', !!inside);
   if (inside) {
-    tabs.querySelector('[data-t="members"]').textContent = `👥 Members${isAdmin && pending.length ? ` (${pending.length} nayi)` : ''}`;
+    badge('members', isAdmin && pending.length || '');
     if (!document.body.dataset.tab) show('chat');
   }
+  syncStudy(inside ? { F, db, user, isAdmin, members, badge } : null);
   syncProgress(inside ? { F, db, user, members } : null);
   syncChat(inside ? { F, db, user, isAdmin, members } : null);
   if (!user) { app.innerHTML = card('<b>Study together.</b><p class="mu">Private NDA study community. Join karne ke liye admin ki approval chahiye.</p><button data-a="login">Google se login karein</button><p class="mu">WhatsApp ke andar login na ho to link Chrome mein kholein.</p>'); return; }

@@ -10,7 +10,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd166}
 .row{display:flex;gap:10px;align-items:center}
 .row img{width:36px;height:36px;border-radius:50%}
 .mu{color:#9fb0cf;font-size:14px}
-#progress,#chat{max-width:640px;margin:auto;padding:0 12px 16px}
+#doubts,#notices,#progress,#chat{max-width:640px;margin:auto;padding:0 12px 16px}
 #list{height:calc(100vh - 290px);height:calc(100dvh - 290px);min-height:200px;overflow-y:auto;margin:8px 0}
 .msg{background:#16213a;border:1px solid #283655;border-radius:12px;padding:8px 12px;margin-bottom:8px;overflow-wrap:anywhere;cursor:pointer}
 .msg.mine{background:#1d315c}
@@ -18,7 +18,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffd166}
 .quote{border-left:3px solid #8fb4ff;padding-left:8px;color:#9fb0cf;font-size:14px}
 textarea{width:100%;font:inherit;padding:10px;border-radius:9px;border:1px solid #283655;background:#16213a;color:#eaf0fb}
 body.in{padding-bottom:70px}
-body.in[data-tab=chat] #app,body.in[data-tab=chat] #progress,body.in[data-tab=progress] #app,body.in[data-tab=progress] #chat,body.in[data-tab=members] #chat,body.in[data-tab=members] #progress{display:none}
+body.in[data-tab=chat] #doubts,body.in[data-tab=chat] #notices,body.in[data-tab=chat] #progress,body.in[data-tab=chat] #app,body.in[data-tab=doubts] #chat,body.in[data-tab=doubts] #notices,body.in[data-tab=doubts] #progress,body.in[data-tab=doubts] #app,body.in[data-tab=notices] #chat,body.in[data-tab=notices] #doubts,body.in[data-tab=notices] #progress,body.in[data-tab=notices] #app,body.in[data-tab=progress] #chat,body.in[data-tab=progress] #doubts,body.in[data-tab=progress] #notices,body.in[data-tab=progress] #app,body.in[data-tab=members] #chat,body.in[data-tab=members] #doubts,body.in[data-tab=members] #notices,body.in[data-tab=members] #progress{display:none}
 #tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#16213a;border-top:1px solid #283655}
 #tabs[hidden]{display:none}
 #tabs button{flex:1;margin:0;border-radius:0;background:none;color:#9fb0cf;padding:14px 4px}
@@ -27,3 +27,12 @@ body.in[data-tab=chat] #app,body.in[data-tab=chat] #progress,body.in[data-tab=pr
 #send textarea{flex:1;min-width:0}
 #send button{margin:0}
 #chat h3{margin:12px 0 4px}
+input:not([type=checkbox]),select{width:100%;font:inherit;padding:10px;margin:4px 0;border-radius:9px;border:1px solid #283655;background:#16213a;color:#eaf0fb}
+#filter-subject,#filter-status{width:48%;margin-right:2%}
+summary{cursor:pointer;font-weight:600}
+.item{display:block;width:100%;text-align:left;margin:0 0 10px}
+.item span{display:block}
+#tabs button{font-size:12px;display:flex;flex-direction:column;align-items:center;padding:8px 2px;position:relative}
+#tabs span{font-size:18px}
+#tabs i{position:absolute;top:2px;right:8px;font-style:normal;font-size:11px;background:#d64545;color:#fff;border-radius:9px;padding:0 6px}
+#tabs i:empty{display:none}
